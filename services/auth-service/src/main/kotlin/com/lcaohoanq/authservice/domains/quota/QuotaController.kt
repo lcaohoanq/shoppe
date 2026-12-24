@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController
 @RequestMapping("\${api.prefix}/quotas")
 @Tag(name = "Quota", description = "Quota API, for managing API quotas")
 class QuotaController(
-    private val quotaService: IApiQuotaService
+    private val quotaService: ApiQuotaService
 ) {
 
     @Operation(summary = "Get all quotas", description = "Get all quotas")

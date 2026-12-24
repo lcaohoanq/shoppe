@@ -2,24 +2,10 @@
 FROM maven:3.9.9-eclipse-temurin-17-alpine AS build
 WORKDIR /app
 
-# Copy the root pom.xml first
 COPY pom.xml ./
-
-# Copy common libraries if gateway needs them
 COPY libs/ ./libs/
-
-# Copy the gateway-service
-COPY services/gateway-service/ ./services/gateway-service/
-
-# First install just the parent pom
-RUN mvn -N install
-
-# Then install the common modules (if needed)
-RUN mvn -pl libs/common-lib,libs/common-spring clean install -DskipTests
-
-# Now build the gateway-service
-WORKDIR /app/services/gateway-service
-RUN mvn clean package -DskipTests
+COPY services/ ./services/
+RUN mvn -B -pl services/gateway-service -am package -DskipTests
 
 # Runtime stage
 FROM openjdk:17-slim

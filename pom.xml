@@ -55,6 +55,12 @@
         <version>${common-spring.version}</version>
       </dependency>
 
+      <dependency>
+        <groupId>com.lcaohoanq</groupId>
+        <artifactId>shoppe-openapi</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+
       <!-- Spring Boot Core -->
       <dependency>
         <groupId>org.springframework.boot</groupId>
@@ -242,6 +248,7 @@
   </build>
 
   <modules>
+    <module>libs/openapi</module>
     <module>libs/common-lib</module>
     <module>libs/common-spring</module>
     <module>services/asset-service</module>

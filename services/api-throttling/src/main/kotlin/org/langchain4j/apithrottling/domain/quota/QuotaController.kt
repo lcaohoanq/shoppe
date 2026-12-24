@@ -3,7 +3,7 @@ package org.langchain4j.apithrottling.domain.quota
 import com.lcaohoanq.common.apis.MyApiResponse
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
-import org.langchain4j.apithrottling.dto.QuotaPort
+import com.lcaohoanq.common.dto.QuotaPort
 import org.langchain4j.apithrottling.entities.ApiQuota
 import org.springframework.http.ResponseEntity
 import org.springframework.security.access.prepost.PreAuthorize
@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController
 @RequestMapping("\${api.prefix}/quotas")
 @Tag(name = "Quota", description = "Quota API, for managing API quotas")
 class QuotaController(
-    private val quotaService: IApiQuotaService
+    private val quotaService: ApiQuotaService
 ) {
 
     @Operation(summary = "Get all quotas", description = "Get all quotas")

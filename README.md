@@ -6,6 +6,27 @@
 
 ![image](https://github.com/user-attachments/assets/8843fbc3-1375-46a6-b307-02ab6981d709)
 
+## Chạy thử giao diện
+
+Xem [hướng dẫn chạy demo](react-client/README.md) để mở `/demo` hoặc `/demo/home`
+với tài khoản và đơn hàng mẫu. MSW xử lý yêu cầu ngay trên trình duyệt.
+
+## Cấu trúc backend
+
+- `services/gateway-service` nhận yêu cầu HTTP tại `/keycloak`. Controller ánh xạ mã trạng thái.
+  `KeycloakSessions` xử lý đăng nhập, đăng xuất và thông tin phiên. `KeycloakUsers` gọi API quản trị.
+- `libs/common-lib` chứa `QuotaPolicy` và `QuotaWindow`. Mỗi dịch vụ tự xác định người dùng
+  và lưu bộ đếm trong giao dịch của mình. Mỗi phương thức chỉ cần một trong hai annotation
+  `@ApiQuotable` hoặc `@DynamicApiQuotable`.
+- `libs/openapi` định nghĩa tài liệu API dùng chung. Các dịch vụ chọn tiêu đề,
+  cấu hình xác thực và thư viện Springdoc cho MVC hoặc WebFlux.
+
+Chạy từ thư mục gốc với JDK 17. Maven tự xây dựng các thư viện mà dịch vụ cần.
+
+```sh
+./mvnw -pl services/gateway-service -am test -Dtest=QuotaWindowTest,KeycloakGatewayTest -Dsurefire.failIfNoSpecifiedTests=false
+```
+
 ## Quick Start
 
 - Via Go
