@@ -1,24 +1,62 @@
+import { useContext } from 'react'
+import { AppContext } from 'src/contexts/app.context'
+import { isDemo } from 'src/demo'
 import { useKeycloak } from '@react-keycloak/web'
-import { Link } from 'react-router-dom'
+import userImage from 'src/assets/images/user.svg'
+import { Link, useNavigate } from 'react-router-dom'
 import path from 'src/constants/path'
 import Popover from '../Popover'
 import { useTranslation } from 'react-i18next'
 import { locales } from 'src/i18n/i18n'
-import {getAvatarUrl, isAdmin} from './Helpers'
+import { getAvatarUrl, isAdmin } from './Helpers'
 
 export default function NavHeaderV2() {
+  return isDemo ? <DemoNav /> : <KeycloakNav />
+}
+
+function DemoNav() {
+  const navigate = useNavigate()
+  const { keycloakAuth, reset } = useContext(AppContext)
+  const logout = () => {
+    reset()
+    navigate(path.login)
+  }
+  return (
+    <Navigation
+      username={keycloakAuth?.userInfo.username}
+      avatar={userImage}
+      handleLogin={() => navigate(path.login)}
+      handleLogout={logout}
+    />
+  )
+}
+
+function KeycloakNav() {
+  const { keycloak } = useKeycloak()
+  const username = keycloak.tokenParsed?.preferred_username
+  const email = keycloak.tokenParsed?.email
+  return (
+    <Navigation
+      username={keycloak.authenticated ? username || email : undefined}
+      avatar={getAvatarUrl(email || username || '')}
+      isAdminUser={keycloak.authenticated && isAdmin(keycloak)}
+      handleLogin={() => keycloak.login()}
+      handleLogout={() => keycloak.logout()}
+    />
+  )
+}
+
+interface NavigationProps {
+  username?: string
+  avatar: string
+  isAdminUser?: boolean
+  handleLogin: () => void
+  handleLogout: () => void
+}
+
+function Navigation({ username, avatar, isAdminUser, handleLogin, handleLogout }: NavigationProps) {
   const { i18n } = useTranslation()
   const currentLanguage = locales[i18n.language as keyof typeof locales]
-  const { keycloak } = useKeycloak()
-
-  const isAuthenticated = keycloak.authenticated
-  const username = keycloak.tokenParsed?.preferred_username || ''
-  const email = keycloak.tokenParsed?.email || ''
-  const avatar = getAvatarUrl(email || username)
-  const isAdminUser = keycloak.authenticated && isAdmin(keycloak)
-
-  const handleLogin = () => keycloak.login()
-  const handleLogout = () => keycloak.logout()
 
   const changeLanguage = (lng: 'en' | 'vi' | 'jp') => {
     i18n.changeLanguage(lng)
@@ -73,7 +111,7 @@ export default function NavHeaderV2() {
             src='https://img.icons8.com/ios/50/help--v1.png'
             alt='help--v1'
           />
-          <Link to={path.register} className='mx-3 capitalize hover:text-white/70'>
+          <Link to={path.user_detail.notify.order} className='mx-3 capitalize hover:text-white/70'>
             Thông báo
           </Link>
           <svg xmlns='http://www.w3.org/2000/svg' x='0px' y='0px' width='20' height='20' viewBox='0 0 50 50'>
@@ -132,7 +170,7 @@ export default function NavHeaderV2() {
           </svg>
         </Popover>
 
-        {isAuthenticated ? (
+        {username ? (
           <Popover
             className='ml-6 flex cursor-pointer items-center py-1 hover:text-white/70'
             renderPopover={
@@ -173,7 +211,7 @@ export default function NavHeaderV2() {
                 className='h-full w-full rounded-full object-cover'
               />
             </div>
-            <div>{username || email}</div>
+            <div>{username}</div>
           </Popover>
         ) : (
           <div className='flex items-center'>

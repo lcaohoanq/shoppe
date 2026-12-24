@@ -1,9 +1,7 @@
-import React from 'react'
-import ReactDOM from 'react-dom/client'
-import App from 'src/App'
 import './index.css'
+import { isDemo } from './demo'
+import App from 'src/App'
 import { BrowserRouter } from 'react-router-dom'
-import 'src/i18n/i18n'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AppProvider } from './contexts/app.context'
 import { createRoot } from 'react-dom/client'
@@ -21,23 +19,28 @@ const queryClient = new QueryClient({
 })
 
 async function enableMocking() {
-  if (process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'production') {
-    return worker.start({
-      onUnhandledRequest: 'bypass' // Don't warn about unhandled requests
-    })
+  if (isDemo) {
+    const { demoHandlers } = await import('./msw/demo.msw')
+    worker.use(...demoHandlers())
   }
+  await worker.start({ onUnhandledRequest: 'bypass' })
 }
 
-enableMocking().then(() => {
-  createRoot(document.getElementById('root') as HTMLElement).render(
-    <BrowserRouter>
-      <QueryClientProvider client={queryClient}>
-        <I18nextProvider i18n={i18n}>
-          <AppProvider>
-            <App />
-          </AppProvider>
-        </I18nextProvider>
-      </QueryClientProvider>
-    </BrowserRouter>
-  )
-})
+enableMocking()
+  .then(() => {
+    createRoot(document.getElementById('root') as HTMLElement).render(
+      <BrowserRouter basename={isDemo ? '/demo' : '/'}>
+        <QueryClientProvider client={queryClient}>
+          <I18nextProvider i18n={i18n}>
+            <AppProvider>
+              <App />
+            </AppProvider>
+          </I18nextProvider>
+        </QueryClientProvider>
+      </BrowserRouter>
+    )
+  })
+  .catch((error) => {
+    console.error('Could not start MSW', error)
+    document.getElementById('root')!.textContent = 'Không thể tải dữ liệu mẫu. Vui lòng tải lại trang.'
+  })

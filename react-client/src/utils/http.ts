@@ -1,3 +1,4 @@
+import { isDemo } from 'src/demo'
 import axios, { AxiosError, type AxiosInstance } from 'axios'
 import HttpStatusCode from 'src/constants/httpStatusCode.enum'
 import { toast } from 'react-toastify'
@@ -22,12 +23,12 @@ export class Http {
   private refreshTokenRequest: Promise<string> | null
 
   constructor(baseURL?: string) {
-    this.accessToken = getAccessTokenFromLS()
-    this.refreshToken = getRefreshTokenFromLS()
+    this.accessToken = isDemo ? '' : getAccessTokenFromLS()
+    this.refreshToken = isDemo ? '' : getRefreshTokenFromLS()
     this.refreshTokenRequest = null
 
     // Use provided baseURL or default from config
-    const serviceBaseURL = baseURL || config.baseUrl
+    const serviceBaseURL = isDemo ? '/api/demo' : baseURL || config.baseUrl
 
     this.instance = axios.create({
       baseURL: serviceBaseURL,
@@ -57,6 +58,7 @@ export class Http {
     this.instance.interceptors.response.use(
       (response) => {
         const { url } = response.config
+        if (isDemo) return response
         if (url === URL_LOGIN || url === URL_REGISTER) {
           const data = response.data as AuthResponse
           this.accessToken = data.data.access_token

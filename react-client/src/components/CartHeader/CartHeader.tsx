@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom'
 import path from 'src/constants/path'
 import useSearchProducts from 'src/hooks/useSearchProducts'
+import { isDemo } from 'src/demo'
+import NavHeaderV2 from '../NavHeaderV2'
 import NavHeader from '../NavHeader'
 
 export default function CartHeader() {
@@ -10,7 +12,7 @@ export default function CartHeader() {
     <div className='border-b border-b-black/10'>
       <div className='bg-orange text-white'>
         <div className='container'>
-          <NavHeader />
+          {isDemo ? <NavHeaderV2 /> : <NavHeader />}
         </div>
       </div>
       <div className='bg-white py-6'>

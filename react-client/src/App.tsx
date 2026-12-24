@@ -1,3 +1,4 @@
+import { isDemo } from './demo'
 import { AuthClientError } from '@react-keycloak/core'
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import { useContext, useEffect } from 'react'
@@ -69,14 +70,18 @@ function App() {
     }
   }, [reset])
 
+  const content = (
+    <>
+      {routeElements}
+      <ToastContainer />
+    </>
+  )
+
   return (
     <HelmetProvider>
       <ErrorBoundary>
         <LanguageProvider>
-          <KeycloakProviderWithInit onEvent={handleOnEvent}>
-            {routeElements}
-            <ToastContainer />
-          </KeycloakProviderWithInit>
+          {isDemo ? content : <KeycloakProviderWithInit onEvent={handleOnEvent}>{content}</KeycloakProviderWithInit>}
         </LanguageProvider>
       </ErrorBoundary>
       <ReactQueryDevtools initialIsOpen={false} />
