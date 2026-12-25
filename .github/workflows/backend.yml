@@ -1,0 +1,93 @@
+name: Backend CI
+
+on:
+  push:
+    paths:
+      - 'backend/**'
+      - 'bruno/**'
+      - 'docker-compose.yml'
+      - '.github/workflows/backend.yml'
+  pull_request:
+    paths:
+      - 'backend/**'
+      - 'bruno/**'
+      - 'docker-compose.yml'
+      - '.github/workflows/backend.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Go checks and unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: Check formatting
+        run: |
+          files=$(gofmt -l cmd internal)
+          if [[ -n "$files" ]]; then
+            echo "Run gofmt on these files:"
+            echo "$files"
+            exit 1
+          fi
+      - name: Verify generated queries
+        run: |
+          curl -fsSL --retry 3 https://downloads.sqlc.dev/sqlc_1.30.0_linux_amd64.tar.gz -o "$RUNNER_TEMP/sqlc.tar.gz"
+          echo "468aecee071bfe55e97fcbcac52ea0208eeca444f67736f3b8f0f3d6a106132e  $RUNNER_TEMP/sqlc.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/sqlc.tar.gz" -C "$RUNNER_TEMP" sqlc
+          mv internal/database/db "$RUNNER_TEMP/committed"
+          PATH="$RUNNER_TEMP:$PATH" make generate
+          diff -ru "$RUNNER_TEMP/committed" internal/database/db
+      - name: Vet and test without PostgreSQL
+        run: make test-unit
+
+  integration:
+    name: PostgreSQL and API integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      COMPOSE_PROJECT_NAME: shoppe-ci-${{ github.run_id }}-${{ github.run_attempt }}
+      TEST_DATABASE_URL: postgres://shoppe:shoppe@127.0.0.1:5432/shoppe?sslmode=disable
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Build API and wait for migrations, seed and health checks
+        run: docker compose up --build -d --wait --wait-timeout 240
+      - name: Run Go suite against PostgreSQL with race detection
+        run: make -C backend test-integration
+      - name: Run Bruno checkout and cart removal scenarios
+        working-directory: bruno
+        run: |
+          npm install --prefix "$RUNNER_TEMP/bruno" --no-audit --no-fund @usebruno/cli@4.4.0
+          PATH="$RUNNER_TEMP/bruno/node_modules/.bin:$PATH" bash test.sh
+      - name: Show service logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail 150
+      - name: Remove test containers and volumes
+        if: always()
+        run: docker compose down --volumes --remove-orphans
