@@ -1,0 +1,26 @@
+meta {
+  name: Logout
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/auth/logout
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+script:post-response {
+  if (res.status === 200) {
+    bru.setVar("accessToken", "");
+    bru.setVar("refreshToken", "");
+  }
+}
+
+assert {
+  res.status: eq 200
+}

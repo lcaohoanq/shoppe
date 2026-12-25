@@ -1,0 +1,15 @@
+meta {
+  name: Product image
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/assets/images/ee7dc957-1e38-4dd4-9cb9-6b56e5fe363f_DSCF1023.JPG
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
