@@ -1,3 +1,4 @@
+import { isDemo } from './demo'
 import { lazy, Suspense, useContext } from 'react'
 import { Navigate, Outlet, useRoutes } from 'react-router-dom'
 import path from 'src/constants/path'
@@ -125,7 +126,7 @@ export default function useRouteElements() {
     },
     {
       path: 'auth/oauth2',
-      element: <OAuth2Callback />
+      element: isDemo ? <Navigate to='/' replace /> : <OAuth2Callback />
     },
     {
       path: '',

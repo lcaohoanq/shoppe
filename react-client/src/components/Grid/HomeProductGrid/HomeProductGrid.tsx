@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+import { formatCurrency, getRandomProductImage } from 'src/utils/utils'
 import { Box, Card, CardContent, Container, Divider, Typography } from '@mui/material'
 import Loading from 'src/components/Loading'
 import useProducts from 'src/hooks/useProducts'
@@ -29,6 +31,8 @@ const HomeProductGrid = () => {
           >
             {products.data.map((product) => (
               <Card
+                component={Link}
+                to={`/${product.id}`}
                 sx={{
                   ':hover': {
                     border: '1px solid #f53d2d'
@@ -49,7 +53,7 @@ const HomeProductGrid = () => {
                     borderTopRightRadius: 'inherit'
                   }}
                   alt={product.name}
-                  src='https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&w=350&dpr=2'
+                  src={getRandomProductImage(product, true)}
                 />
 
                 <CardContent sx={{ padding: 1 }}>
@@ -60,7 +64,7 @@ const HomeProductGrid = () => {
                     {product.description}
                   </Typography>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Typography variant='body1'>${product.price_before_discount}</Typography>
+                    <Typography variant='body1'>₫{formatCurrency(product.price)}</Typography>
                     <Typography variant='caption'>Đã bán: {product.sold ? '✔' : '✖'}</Typography>
                   </Box>
                 </CardContent>

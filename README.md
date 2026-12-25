@@ -6,14 +6,100 @@
 
 ![image](https://github.com/user-attachments/assets/8843fbc3-1375-46a6-b307-02ab6981d709)
 
-## Quick Start
+## Chạy thử giao diện
 
-- Via Go
+Xem [hướng dẫn chạy demo](react-client/README.md) để mở `/demo` hoặc `/demo/home`
+với tài khoản và đơn hàng mẫu. MSW xử lý yêu cầu ngay trên trình duyệt.
 
-```zsh
-cd scripts
-./start start
+## Chạy backend Go với Chi
+
+Backend dùng Chi v5 để định tuyến HTTP trên nền `net/http`. Các tuyến tài khoản, giỏ hàng và đơn hàng dùng chung middleware xác thực JWT.
+
+### Chạy API và PostgreSQL bằng Docker Compose
+
+Từ thư mục gốc, chạy lệnh sau để khởi động môi trường phát triển. Chỉ cần Docker và Docker Compose có hỗ trợ Watch với `action: rebuild`.
+
+```sh
+docker compose up --build --watch
 ```
+
+Compose dùng `backend/Dockerfile` để biên dịch Go và tạo image cho API. Khi PostgreSQL 18 sẵn sàng, container `api` chạy migration, nạp dữ liệu mẫu và mở API tại `http://localhost:8080/api/v1`. Lần đầu có thể mất vài phút để tải thư viện. Khi sửa mã trong `backend/`, Compose build lại image và tạo lại container API. React và Android chạy riêng.
+
+```sh
+# Chạy nền nếu không cần tự khởi động lại khi sửa mã
+docker compose up -d --build --wait
+docker compose logs -f api
+
+# Dừng và giữ lại dữ liệu
+docker compose down
+```
+
+PostgreSQL và API chỉ mở cổng trên máy cục bộ. Dữ liệu PostgreSQL và ảnh đại diện được lưu trong các volume riêng. Có thể đặt `CLIENT_ORIGIN` và `JWT_SECRET` trong tệp `.env` ở thư mục gốc. Đặt khóa ngẫu nhiên cố định từ 32 byte để JWT vẫn dùng được sau khi sửa mã.
+
+### Chạy Go trực tiếp trên máy
+
+Cần Go 1.26 trở lên, Make và Docker Compose với tùy chọn `--wait`.
+Nếu đã có PostgreSQL, hãy đặt `DATABASE_URL` trỏ đến cơ sở dữ liệu trống và bỏ qua `make db-up`.
+
+```sh
+cd backend
+make db-up
+make migrate
+make seed
+make test
+make dev
+```
+
+Sau khi tạo bảng bằng Goose, có thể dùng `make run` hoặc `go run ./cmd/api` thay cho `make dev`.
+Kiểm tra từ một cửa sổ terminal khác.
+
+```sh
+curl http://localhost:8080/api/v1/health
+curl 'http://localhost:8080/api/v1/products?limit=2&sort_by=price&order=asc'
+```
+
+- `make db-up` chỉ khởi động PostgreSQL 18 trên `127.0.0.1:5432`. Nếu đang chạy API bằng Compose, hãy dùng `docker compose stop api` trước khi chạy `make dev` để giải phóng cổng 8080.
+- Bộ dữ liệu mẫu gồm 27 danh mục, 286 danh mục con, 500 sản phẩm và 3 bản ghi ảnh. Kho mã chỉ có tệp ảnh đầu tiên của sản phẩm 1. Chạy lại `make seed` không ghi đè tồn kho hoặc tạo tài khoản, giỏ hàng hay đơn hàng.
+- Ứng dụng đọc biến môi trường trực tiếp. Xem [giá trị mặc định](backend/.env.example). Để tùy chỉnh, sao chép thành `backend/.env`, chỉnh sửa rồi chạy `set -a && . ./.env && set +a` trong thư mục `backend`. Nếu bỏ trống `JWT_SECRET`, mỗi lần khởi động sẽ tạo khóa mới. Dùng khóa ngẫu nhiên ít nhất 32 byte để giữ hiệu lực JWT qua các lần khởi động.
+- `make test` chạy kiểm thử và `go vet ./...`. Các kiểm thử PostgreSQL tạo và xóa schema riêng, cần quyền CREATE trên cơ sở dữ liệu. Có thể đặt `TEST_DATABASE_URL` để chọn cơ sở dữ liệu kiểm thử. Khi chạy trực tiếp `go test ./...` mà thiếu biến này, Go bỏ qua kiểm thử tích hợp.
+- Một số màn hình React vẫn dùng mock hoặc địa chỉ dịch vụ cũ. Chế độ demo tiếp tục chạy độc lập.
+
+### Kiến trúc backend và sqlc
+
+Backend là một ứng dụng Go duy nhất với sáu mô-đun trong `backend/internal/modules` gồm `auth`, `user`, `category`, `product`, `cart` và `order`. Điểm vào `cmd/api` đọc cấu hình, khởi tạo các dịch vụ và quản lý vòng đời máy chủ. `internal/app` nối các phụ thuộc và đăng ký tuyến Chi. `internal/platform` xử lý JSON, CORS, xác thực JWT và khôi phục khi có panic.
+
+Mỗi yêu cầu đi theo luồng **Handler → Service → Repository → sqlc**. Handler kiểm tra đầu vào, service áp dụng quy tắc nghiệp vụ và điều phối giao dịch, repository gọi truy vấn qua pgx. Các interface trong `ports.go` cho phép kiểm thử bằng repository giả. Auth lấy thông tin tài khoản qua interface của người dùng. Cart đọc lịch sử mua hàng qua dịch vụ order.
+
+Goose đọc migration từ `internal/database/migrations`. Khi thay đổi truy vấn trong `internal/database/queries` hoặc schema, chạy các lệnh sau từ `backend/` với sqlc v1.30.0 trong `PATH`.
+
+```sh
+make generate
+make test
+```
+
+Đưa cả mã sinh trong `internal/database/db` vào Git cùng thay đổi SQL. Không sửa trực tiếp các tệp này. Chạy API và build Docker không cần cài sqlc.
+
+### REST API
+
+Đường dẫn gốc là `http://localhost:8080/api/v1`. Dữ liệu trả về nằm trong trường `data`.
+Đăng ký hoặc đăng nhập bằng email và mật khẩu. Gửi `Authorization: Bearer <access_token>` cho các thao tác tài khoản và giỏ hàng.
+JWT có hiệu lực 15 phút. Refresh token có hiệu lực 30 ngày. Đăng xuất thu hồi phiên hiện tại, đổi mật khẩu thu hồi mọi phiên.
+
+| Phương thức và đường dẫn | Nội dung |
+|---|---|
+| POST `/auth/register`, `/auth/login` | `{"email":"buyer@example.com","password":"example123"}` |
+| POST `/refresh-access-token` | `{"refresh_token":"..."}` |
+| POST `/auth/logout` | Đăng xuất |
+| GET `/me`, PATCH `/user` | Xem hoặc sửa tên, địa chỉ, điện thoại, giới tính, ngày sinh |
+| PATCH `/auth/change-password` | `password` và `new_password` |
+| POST `/user/upload-avatar` | Trường multipart `image`, JPEG hoặc PNG tối đa 1 MiB. Xem tại `/images/{file}` |
+| GET `/categories` | Danh mục và danh mục con |
+| GET `/products`, `/products/{id}` | Lọc bằng `name`, `category`, `exclude`, `price_min`, `price_max`, `rating_filter`. Phân trang bằng `page`, `limit`. Sắp xếp bằng `sort_by` và `order` |
+| GET `/carts?status=-1` | Giỏ hàng (-1), tất cả đơn hàng (0) hoặc từng trạng thái (1–5) |
+| POST `/carts/add-to-cart` | `{"product_id":"1","quantity":2}` |
+| PUT `/carts/update-purchase` | `{"product_id":"1","buy_count":1}` |
+| DELETE `/carts` | Mảng các giá trị `_id` của mục trong giỏ |
+| POST `/carts/buy-products` | `[{"product_id":"1","buy_count":1}]`. Giao dịch lưu giá bằng VND, trừ tồn kho và cập nhật giỏ hàng |
 
 ## Chức năng trong dự án
 
@@ -329,77 +415,3 @@ Các bạn thêm đoạn code này vào `settings.json` của VS Code
   "tailwindCSS.experimental.classRegex": ["[a-zA-Z]*class[a-zA-Z]*='([^']+)'"]
 }
 ```
-
-# Error Handling Flow
-
-```
-Request Flow:
-
-1. JwtTokenFilter (Authentication)
-   ├── No token/Invalid token -> AuthenticationEntryPoint (401)
-   └── Valid token -> Continue
-
-2. Security Filter (Authorization)
-   ├── Insufficient role -> AccessDeniedHandler (403)
-   └── Sufficient role -> Continue to Controller
-
-```
-
-- Example scenario
-```java
-// Scenario 1: Public endpoint (no JWT needed)
-@GetMapping("/api/v1/public")
-public ResponseEntity<?> publicEndpoint() {
-// No security checks needed
-return ResponseEntity.ok("Public data");
-}
-
-// Scenario 2: Protected endpoint (JWT required, any role)
-@GetMapping("/api/v1/protected")
-@PreAuthorize("isAuthenticated()")  // Just needs valid JWT
-public ResponseEntity<?> protectedEndpoint() {
-// User must have valid JWT
-return ResponseEntity.ok("Protected data");
-}
-
-// Scenario 3: Role-specific endpoint (JWT + specific role required)
-@GetMapping("/api/v1/admin")
-@PreAuthorize("hasRole('MANAGER')")  // Needs JWT + MANAGER role
-public ResponseEntity<?> adminEndpoint() {
-// User must have valid JWT and MANAGER role
-return ResponseEntity.ok("Admin data");
-}
-```
-- Request Flow
--
-```txt
-
-GET /roles/1 (no token)
-↓
-JwtTokenFilter (no token found)
-↓
-AuthenticationEntryPoint (returns 401 Unauthorized)
-
-GET /roles/1 (invalid token)
-↓
-JwtTokenFilter (invalid token)
-↓
-AuthenticationEntryPoint (returns 401 Unauthorized)
-
-GET /roles/1 (valid token, wrong role)
-↓
-JwtTokenFilter (valid token)
-↓
-@PreAuthorize check fails
-↓
-AccessDeniedHandler (returns 403 Forbidden)
-
-```
-
-# Service Discovery
-- Eureka là một service discovery server, cho phép các microservices đăng ký và tìm kiếm nhau.
-- Spring Cloud Netflix Eureka là một thư viện giúp tích hợp Eureka vào ứng dụng Spring Boot.
-- Eureka Server là nơi các microservices đăng ký và tìm kiếm nhau.
-
-# Spring Cloud Gateway
-- Spring Cloud Gateway là một API Gateway cho phép định tuyến và xử lý các yêu cầu đến các microservices.

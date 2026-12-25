@@ -1,12 +1,6 @@
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-nocheck
-import { useQuery } from '@tanstack/react-query'
 import { Helmet } from 'react-helmet-async'
-import categoryApi from 'src/apis/category.api'
-import productApi from 'src/apis/product.api'
 import Pagination from 'src/components/Pagination'
 import useQueryConfig from 'src/hooks/useQueryConfig'
-import { ProductListConfig } from 'src/types/product.type'
 import AsideFilter from './components/AsideFilter'
 import Product from './components/Product/Product'
 import SortProductList from './components/SortProductList'
@@ -17,15 +11,7 @@ import useProducts from 'src/hooks/useProducts'
 export default function ProductList() {
   const queryConfig = useQueryConfig()
 
-  // const { data: productsData, isLoading } = useQuery({
-  //   queryKey: ['products', queryConfig],
-  //   queryFn: () => {
-  //     return productApi.getProducts(queryConfig as ProductListConfig)
-  //   },
-  //   keepPreviousData: true,
-  //   staleTime: 3 * 60 * 1000
-  // })
-  const { data: productsData, isLoading, error } = useProducts()
+  const { data: productsData, isLoading, error } = useProducts(queryConfig)
 
   const { data: categoriesData } = useCategories()
 
@@ -45,7 +31,7 @@ export default function ProductList() {
               <AsideFilter queryConfig={queryConfig} categories={categoriesData || []} />
             </div>
             <div className='col-span-9'>
-              <SortProductList queryConfig={queryConfig} pageSize={productsData?.pagination?.page_size || 0} />
+              <SortProductList queryConfig={queryConfig} pageSize={productsData?.pagination?.total_pages || 0} />
               <div className='mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5'>
                 {productsData.data.map((product, index: number) => (
                   <div className='col-span-1' key={product.id + index}>
@@ -53,7 +39,7 @@ export default function ProductList() {
                   </div>
                 ))}
               </div>
-              <Pagination queryConfig={queryConfig} pageSize={productsData?.pagination?.page_size || 0} />
+              <Pagination queryConfig={queryConfig} pageSize={productsData?.pagination?.total_pages || 0} />
             </div>
           </div>
         )}

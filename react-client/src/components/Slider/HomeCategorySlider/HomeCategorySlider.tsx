@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { Box, Container, Grid, Typography } from '@mui/material'
 import { memo, useMemo } from 'react'
 import { CategoryEntity } from 'src/types/category.type'
@@ -129,6 +130,8 @@ const CategoryGridSlider = () => {
               {chunk.map((category) => (
                 <Grid key={category.id}>
                   <Box
+                    component={Link}
+                    to={`/?category=${category.id}`}
                     sx={{
                       border: '1px solid #f1f1f1',
                       overflow: 'hidden',

@@ -56,6 +56,8 @@ export const getIdFromNameId = (nameId: string) => {
 }
 
 export const getRandomProductImage = (product: ProductResponse, isMock: boolean) => {
+  const image = product.images?.[0]?.media_meta.image_url
+  if (image?.startsWith('/categories/')) return image
   if (isMock) {
     if (product.images && product.images.length > 0) {
       return `https://raw.githubusercontent.com/lcaohoanq/shoppe/refs/heads/develop/spcserver/springboot/uploads/${product.images[0].media_meta.image_url}`
@@ -73,6 +75,7 @@ export const getRandomProductImage = (product: ProductResponse, isMock: boolean)
 }
 
 export const convertToCallAssets = (imgUrl: string) => {
+  if (imgUrl?.startsWith('/categories/')) return imgUrl
   return imgUrl != null
     ? `${config.baseUrl}assets/images/${imgUrl}`
     : 'https://support.heberjahiz.com/hc/article_attachments/21013076295570'

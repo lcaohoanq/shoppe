@@ -1,0 +1,32 @@
+meta {
+  name: Update quantity
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}/carts/update-purchase
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "product_id": "{{productId}}",
+    "buy_count": 1
+  }
+}
+
+script:post-response {
+  if (res.status === 200) {
+    bru.setVar("cartItemId", res.body.data._id);
+  }
+}
+
+assert {
+  res.status: eq 200
+}

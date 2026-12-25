@@ -1,10 +1,11 @@
+import { isDemo } from 'src/demo'
 import {useEffect, useState} from "react";
 import {QRCodeCanvas} from "qrcode.react";
 import axios from "axios";
 import {Box} from "@mui/material";
 import CircularProgress from "@mui/material/CircularProgress";
 // Define API base URL
-const API_BASE_URL = "http://localhost:4003"; // Change to your actual API URL
+const API_BASE_URL = isDemo ? '/api/demo' : "http://localhost:4003"; // Change to your actual API URL
 const API_BASE_URL_PROD = "http://192.168.88.172:4003"; // Change to your production API URL
 
 // Define session status type

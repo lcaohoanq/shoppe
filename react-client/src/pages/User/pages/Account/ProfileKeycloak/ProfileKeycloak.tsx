@@ -13,6 +13,7 @@ import { userSchema, UserSchema } from 'src/utils/rules'
 import { getAvatarUrl } from 'src/utils/utils'
 import DateSelect from '../../../components/DateSelect'
 import { Gender } from '../../../../../types/user.type'
+import { demoProfile, isDemo } from 'src/demo'
 import keycloak from 'src/core/keycloak'
 
 function Info() {
@@ -122,7 +123,7 @@ export default function ProfileKeycloak() {
       setValue('username', keycloakAuth.userInfo.username)
       setValue('name', keycloakAuth.userInfo.fullName)
       setValue('email', keycloakAuth.userInfo.email)
-      setValue('phone', keycloakAuth.userInfo.phone || '')
+      setValue('phone', isDemo ? demoProfile.phone_number : keycloakAuth.userInfo.phone || '')
 
       // Load local profile data from localStorage or your preferred storage
       const savedLocalData = localStorage.getItem(`profile_${keycloakAuth.userInfo.id}`)
@@ -214,13 +215,15 @@ export default function ProfileKeycloak() {
         <h1 className='text-lg font-medium capitalize text-gray-900'>Hồ Sơ Của Tôi</h1>
         <div className='mt-1 text-sm text-gray-700'>Quản lý thông tin hồ sơ để bảo mật tài khoản</div>
         <div className='mt-2'>
-          <Button
-            onClick={handleAccountManagement}
-            className='text-sm text-orange hover:text-orange/80 underline'
-            type='button'
-          >
-            Quản lý tài khoản Keycloak
-          </Button>
+          {!isDemo && (
+            <Button
+              onClick={handleAccountManagement}
+              className='text-sm text-orange hover:text-orange/80 underline'
+              type='button'
+            >
+              Quản lý tài khoản Keycloak
+            </Button>
+          )}
         </div>
       </div>
 

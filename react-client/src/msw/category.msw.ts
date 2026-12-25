@@ -2,7 +2,7 @@ import { http, HttpResponse } from 'msw'
 import { ApiResponse } from 'src/types/api.type'
 import { CategoryResponse } from 'src/types/category.type'
 
-const categoriesRes: ApiResponse<CategoryResponse[]> = {
+export const categoriesRes: ApiResponse<CategoryResponse[]> = {
   message: 'Get all categories successfully',
   data: [
     {

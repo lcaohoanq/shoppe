@@ -1,3 +1,4 @@
+import { demoAuth, demoProfile, isDemo } from 'src/demo'
 import React, { createContext, useState } from 'react'
 import { KeycloakAuthenticatedData } from 'src/types/keycloak.type'
 import { ExtendedPurchase } from 'src/types/purchase.type'
@@ -20,13 +21,13 @@ interface AppContextInterface {
 }
 
 export const getInitialAppContext: () => AppContextInterface = () => ({
-  isAuthenticated: Boolean(getAccessTokenFromLS()),
+  isAuthenticated: isDemo || Boolean(getAccessTokenFromLS()),
   setIsAuthenticated: () => null,
-  profile: getProfileFromLS(),
+  profile: isDemo ? demoProfile : getProfileFromLS(),
   setProfile: () => null,
   extendedPurchases: [],
   setExtendedPurchases: () => null,
-  keycloakAuth: null,
+  keycloakAuth: isDemo ? demoAuth : null,
   setKeycloakAuth: () => null,
   reset: () => null
 })

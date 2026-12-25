@@ -1,10 +1,8 @@
 import { yupResolver } from '@hookform/resolvers/yup'
-import { useMutation } from '@tanstack/react-query'
-import axios from 'axios'
+import { userServiceClient } from 'src/apis/user.api'
 import omit from 'lodash/omit'
 import { useForm } from 'react-hook-form'
 import { toast } from 'react-toastify'
-import userApi from 'src/apis/user.api'
 import Button from 'src/components/Button'
 import Input from 'src/components/Input'
 import { ErrorResponse, NoUndefinedField } from 'src/types/utils.type'
@@ -31,16 +29,10 @@ export default function ChangePassword() {
     },
     resolver: yupResolver<FormData>(passwordSchema as ObjectSchema<FormData>)
   })
-  const updateProfileMutation = useMutation(userApi.updateProfile)
 
   const onSubmit = handleSubmit(async (data) => {
     try {
-      // const res = await updateProfileMutation.mutateAsync(omit(data, ['confirm_password']))
-
-      const res = await axios.patch(
-        'http://localhost:4006/api/v1/auth/change-password',
-        omit(data, ['confirm_password'])
-      )
+      const res = await userServiceClient.patch('auth/change-password', omit(data, ['confirm_password']))
       if (res.status === 200) {
         toast.success('Đổi mật khẩu thành công')
       } else {

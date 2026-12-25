@@ -17,6 +17,7 @@ import {
   convertToCallAssets,
   formatCurrency,
   formatNumberToSocialStyle,
+  getIdFromNameId,
   getRandomProductImage,
   rateSale
 } from 'src/utils/utils'
@@ -28,7 +29,7 @@ export default function ProductDetail() {
   const queryClient = useQueryClient()
   const [buyCount, setBuyCount] = useState(1)
   const { nameId } = useParams()
-  const id = Number(nameId)
+  const id = Number(getIdFromNameId(nameId || ''))
   const { data: productDetailData } = useProductDetail(id)
   const [currentIndexImages, setCurrentIndexImages] = useState([0, 5])
   const [activeImage, setActiveImage] = useState('')

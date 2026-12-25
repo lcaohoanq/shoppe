@@ -1,0 +1,32 @@
+meta {
+  name: Checkout
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/carts/buy-products
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  [
+    {
+      "product_id": "{{productId}}",
+      "buy_count": 1
+    }
+  ]
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Creates an order and reduces stock. Run Add to cart first.
+}

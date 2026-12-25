@@ -1,3 +1,4 @@
+import { demoAuth, isDemo } from 'src/demo'
 import {useForm} from 'react-hook-form'
 import {Link, useNavigate} from 'react-router-dom'
 import {yupResolver} from '@hookform/resolvers/yup'
@@ -28,7 +29,7 @@ type FormData = Pick<Schema, 'email' | 'password'>
 const loginSchema = schema.pick(['email', 'password'])
 
 export default function Login() {
-  const {setIsAuthenticated, setProfile} = useContext(AppContext)
+  const {setIsAuthenticated, setKeycloakAuth, setProfile} = useContext(AppContext)
   const navigate = useNavigate()
   const {
     register,
@@ -50,6 +51,7 @@ export default function Login() {
   const onSubmit = handleSubmit((data) => {
     loginMutation.mutate(data, {
       onSuccess: (data) => {
+        if (isDemo) setKeycloakAuth(demoAuth)
         setIsAuthenticated(true)
         setProfile(data.data.data.user)
         navigate('/')
@@ -72,6 +74,7 @@ export default function Login() {
 
   return (
     <div className='bg-orange'>
+      {isDemo && <p className='py-2 text-center text-white'>Bản demo • Chỉ dùng email và mật khẩu mẫu. Không nhập mật khẩu thật.</p>}
       <Helmet>
         <title>Đăng nhập | Shopee Clone</title>
         <meta name='description' content='Đăng nhập vào dự án Shopee Clone'/>
@@ -192,6 +195,7 @@ export default function Login() {
                 <Button
                   type='button'
                   className='flex w-full border-2 border-gray-300 justify-center text-black py-4 px-2 text-sm uppercase hover:bg-gray-100'
+                  disabled={isDemo}
                   onClick={() => window.location.href = 'http://localhost:4006/api/v1/oauth2/authorize/google'}
                 >
                   Google
@@ -200,6 +204,7 @@ export default function Login() {
                 <Button
                   type='button'
                   className='flex w-full border-2 border-gray-300 justify-center text-black py-4 px-2 text-sm uppercase hover:bg-gray-100'
+                  disabled={isDemo}
                   onClick={() => window.location.href = 'http://localhost:4006/api/v1/oauth2/authorize/github'}
                 >
                   Github
