@@ -1,70 +1,50 @@
-networks:
-  shopee_network:
-    driver: bridge
-
 services:
-  eureka:
-    container_name: eureka-server
+  api:
     build:
-      context: .
-      dockerfile: services/eureka-service/Dockerfile
-    ports:
-      - "8761:8761"
-    # restart: on-failure
-    volumes:
-      - ./logs/eureka:/logs/eureka
-    networks:
-      - shopee_network
-
-  gateway:
-    container_name: gateway-service
-    build:
-      context: .
-      dockerfile: services/gateway-service/Dockerfile
-    ports:
-      - "4003:4003"
-    # restart: on-failure
-    volumes:
-    - ./logs/gateway:/logs/gateway
-    environment:
-      - SPRING_PROFILES_ACTIVE=docker
+      context: ./backend
+      dockerfile: Dockerfile
     depends_on:
-      - eureka
-    networks:
-      - shopee_network
-
-  notification-service:
-    container_name: notification-service
-    build:
-      context: .
-      dockerfile: services/notification-service/Dockerfile
-    ports:
-      - "4005:4005"
-    depends_on:
-      - eureka
-      - gateway
+      postgres:
+        condition: service_healthy
     environment:
-      - SPRING_PROFILES_ACTIVE=docker
-    volumes:
-      - ./stores/h2/notification_data:/data
-      - ./logs/notification:/logs/notification
-    networks:
-      - shopee_network
-
-  auth-service:
-    container_name: auth-service
-    build:
-      context: .
-      dockerfile: services/auth-service/Dockerfile
+      DATABASE_URL: postgres://shoppe:shoppe@postgres:5432/shoppe?sslmode=disable
+      CLIENT_ORIGIN: ${CLIENT_ORIGIN:-http://localhost:4000}
+      JWT_SECRET: ${JWT_SECRET:-}
+      UPLOAD_DIR: /uploads
     ports:
-      - "4006:4006"
-    depends_on:
-      - eureka
-      - gateway
-    environment:
-      - SPRING_PROFILES_ACTIVE=docker
+      - "127.0.0.1:8080:8080"
     volumes:
-      - ./logs/auth:/logs/auth
-      - ./stores/h2/auth_data:/data
-    networks:
-      - shopee_network
+      - shoppe_uploads:/uploads
+    command: ["sh", "-ec", "shoppe migrate && shoppe seed && exec shoppe"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/v1/health"]
+      start_period: 3m
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    develop:
+      watch:
+        - action: rebuild
+          path: ./backend
+          ignore:
+            - uploads/
+            - .env
+
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: shoppe
+      POSTGRES_PASSWORD: shoppe
+      POSTGRES_DB: shoppe
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - shoppe_pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "shoppe", "-d", "shoppe"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  shoppe_pgdata:
+  shoppe_uploads:
