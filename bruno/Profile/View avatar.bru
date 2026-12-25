@@ -1,0 +1,19 @@
+meta {
+  name: View avatar
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/images/{{avatarFile}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Run Upload avatar first.
+}

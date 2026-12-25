@@ -1,0 +1,27 @@
+meta {
+  name: Order history
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/carts?status=0
+  body: none
+  auth: bearer
+}
+
+params:query {
+  status: 0
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Use 0 for all orders or 1 through 5 to filter by status.
+}

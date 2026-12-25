@@ -1,0 +1,32 @@
+meta {
+  name: Remove cart item
+  type: http
+  seq: 4
+  tags: [
+    manual
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/carts
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  [
+    "{{cartItemId}}"
+  ]
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Removes the item from Add to cart or Update quantity. Add it again before checkout.
+}
