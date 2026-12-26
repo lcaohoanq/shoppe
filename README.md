@@ -95,6 +95,25 @@ make test
 
 Đưa cả mã sinh trong `internal/database/db` vào Git cùng thay đổi SQL. Không sửa trực tiếp các tệp này. Chạy API và build Docker không cần cài sqlc.
 
+### Kiểm thử backend trên GitHub Actions
+
+[Backend CI](.github/workflows/backend.yml) chạy khi push hoặc mở và cập nhật pull request có thay đổi trong `backend/`, `bruno/`, `docker-compose.yml` hoặc chính workflow. Có thể chạy thủ công từ tab **Actions**. Hai job chạy song song.
+
+- **Go checks and unit tests** kiểm tra định dạng Go, sinh lại mã bằng sqlc v1.30.0 để so sánh với Git, chạy `go vet` và kiểm thử không cần PostgreSQL.
+- **PostgreSQL and API integration** build API, chờ Compose hoàn tất migration và nạp dữ liệu, chạy bộ kiểm thử Go với `-race` trên PostgreSQL 18 rồi gọi đủ 21 yêu cầu Bruno. Job in log khi lỗi và dọn các volume kiểm thử khi kết thúc.
+
+Từ thư mục gốc, có thể chạy riêng từng bước trên máy. Dùng cơ sở dữ liệu thử nghiệm vì Bruno tạo tài khoản, tải ảnh và trừ tồn kho khi đặt hàng.
+
+```sh
+make -C backend test-unit
+docker compose up -d --build --wait
+TEST_DATABASE_URL='postgres://shoppe:shoppe@127.0.0.1:5432/shoppe?sslmode=disable' make -C backend test-integration
+# Cần Bruno CLI 4.4.0 trong PATH
+bash bruno/test.sh
+```
+
+`test-integration` yêu cầu `TEST_DATABASE_URL` để tránh bỏ qua kiểm thử PostgreSQL. Script Bruno dùng hai tài khoản riêng cho luồng đặt hàng và xóa sản phẩm. Đặt `BASE_URL` nếu API chạy ở địa chỉ khác, bao gồm cả tiền tố `/api/v1`.
+
 ### REST API
 
 Đường dẫn gốc là `http://localhost:8080/api/v1`. Dữ liệu trả về nằm trong trường `data`.
