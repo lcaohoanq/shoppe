@@ -1,4 +1,36 @@
 services:
+  frontend:
+    build:
+      context: ./react-client
+      dockerfile: Dockerfile.dev
+    ports:
+      - "127.0.0.1:4000:4000"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4000/"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    develop:
+      watch:
+        - action: sync
+          path: ./react-client
+          target: /app
+          ignore:
+            - node_modules/
+            - .vite/
+            - dist/
+            - coverage/
+            - .env*
+            - package.json
+            - pnpm-lock.yaml
+            - Dockerfile.dev
+        - action: rebuild
+          path: ./react-client/package.json
+        - action: rebuild
+          path: ./react-client/pnpm-lock.yaml
+        - action: rebuild
+          path: ./react-client/Dockerfile.dev
+
   api:
     build:
       context: ./backend

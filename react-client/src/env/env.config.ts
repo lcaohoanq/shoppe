@@ -9,11 +9,6 @@ export const GRAPHQL_URL: string = ENV.GRAPHQL_URL
 const isDev = process.env.NODE_ENV === 'development'
 
 export const config = {
-  kc: {
-    KEYCLOAK_BASE_URL: isDev ? 'http://zimacube:9080' : 'https://kc.lch.id.vn',
-    REALM_NAME: 'shoppe',
-    CLIENT_ID: 'react-app'
-  },
   url: {
     API_BASE_URL: isDev ? 'http://localhost:9080/api' : '/api',
     OMDB_BASE_URL: 'https://www.omdbapi.com',

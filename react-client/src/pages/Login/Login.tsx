@@ -1,4 +1,4 @@
-import { demoAuth, isDemo } from 'src/demo'
+import { isDemo } from 'src/demo'
 import {useForm} from 'react-hook-form'
 import {Link, useNavigate} from 'react-router-dom'
 import {yupResolver} from '@hookform/resolvers/yup'
@@ -29,7 +29,7 @@ type FormData = Pick<Schema, 'email' | 'password'>
 const loginSchema = schema.pick(['email', 'password'])
 
 export default function Login() {
-  const {setIsAuthenticated, setKeycloakAuth, setProfile} = useContext(AppContext)
+  const {setIsAuthenticated, setProfile} = useContext(AppContext)
   const navigate = useNavigate()
   const {
     register,
@@ -46,12 +46,11 @@ export default function Login() {
   const handleCloseQR = () => setOpenQR(false)
 
   const loginMutation = useMutation({
-    mutationFn: (body: Omit<FormData, 'confirm_password'>) => authApi.loginMock(body)
+    mutationFn: (body: Omit<FormData, 'confirm_password'>) => isDemo ? authApi.loginMock(body) : authApi.login(body)
   })
   const onSubmit = handleSubmit((data) => {
     loginMutation.mutate(data, {
       onSuccess: (data) => {
-        if (isDemo) setKeycloakAuth(demoAuth)
         setIsAuthenticated(true)
         setProfile(data.data.data.user)
         navigate('/')

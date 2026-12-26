@@ -1,7 +1,7 @@
 .PHONY: run generate db-up migrate seed dev test
 
 db-up:
-	docker compose -f ../docker-compose.yml up -d --wait postgres
+	docker compose -f ../docker-compose-dev.yml up -d --wait postgres
 
 migrate seed:
 	go run ./cmd/api $@

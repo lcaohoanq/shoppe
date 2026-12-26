@@ -1,4 +1,3 @@
-import type { KeycloakAuthenticatedData } from './types/keycloak.type'
 import type { UserResponse } from './types/user.type'
 
 export const isDemo = /^\/demo(?:\/|$)/.test(window.location.pathname)
@@ -21,16 +20,4 @@ export const demoProfile: UserResponse = {
   updated_at: '2025-01-01'
 }
 
-export const demoAuth: KeycloakAuthenticatedData = {
-  isAuthenticated: true,
-  token: '',
-  refreshToken: '',
-  userInfo: {
-    id: 'demo',
-    username: 'minhanh_demo',
-    fullName: demoProfile.name,
-    email: demoProfile.email,
-    emailVerified: true,
-    roles: [demoProfile.role_name]
-  }
-}
+export const demoUsername = 'minhanh_demo'

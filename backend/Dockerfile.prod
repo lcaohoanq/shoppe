@@ -1,0 +1,18 @@
+FROM golang:1.26-alpine AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY cmd/ ./cmd/
+COPY internal/ ./internal/
+RUN CGO_ENABLED=0 go build -mod=readonly -trimpath -ldflags="-s -w" -o /shoppe ./cmd/api \
+    && mkdir /uploads
+
+FROM gcr.io/distroless/static-debian12:nonroot
+WORKDIR /app
+COPY --from=build /shoppe /usr/local/bin/shoppe
+COPY --from=build --chown=65532:65532 /uploads /uploads
+COPY internal/database/migrations/ ./internal/database/migrations/
+COPY seeds/ ./seeds/
+ENV UPLOAD_DIR=/uploads
+EXPOSE 8080
+ENTRYPOINT ["/usr/local/bin/shoppe"]
