@@ -15,26 +15,42 @@ với tài khoản và đơn hàng mẫu. MSW xử lý yêu cầu ngay trên tr�
 
 Backend dùng Chi v5 để định tuyến HTTP trên nền `net/http`. Các tuyến tài khoản, giỏ hàng và đơn hàng dùng chung middleware xác thực JWT.
 
-### Chạy API và PostgreSQL bằng Docker Compose
+### Chạy React, API và PostgreSQL bằng Docker Compose
 
-Từ thư mục gốc, chạy lệnh sau để khởi động môi trường phát triển. Chỉ cần Docker và Docker Compose có hỗ trợ Watch với `action: rebuild`.
+Từ thư mục gốc, chạy lệnh sau để khởi động môi trường phát triển. Chỉ cần Docker và Docker Compose có hỗ trợ Watch với `action: sync` và `action: rebuild`.
 
 ```sh
-docker compose up --build --watch
+docker compose -f docker-compose-dev.yml up --build --watch
 ```
 
-Compose dùng `backend/Dockerfile` để biên dịch Go và tạo image cho API. Khi PostgreSQL 18 sẵn sàng, container `api` chạy migration, nạp dữ liệu mẫu và mở API tại `http://localhost:8080/api/v1`. Lần đầu có thể mất vài phút để tải thư viện. Khi sửa mã trong `backend/`, Compose build lại image và tạo lại container API. React và Android chạy riêng.
+Mở [React](http://localhost:4000) hoặc [bản demo](http://localhost:4000/demo). Compose dùng `react-client/Dockerfile.dev` để chạy Vite. Khi dùng `--watch`, Compose đồng bộ mã nguồn React vào container và build lại khi thay đổi `package.json` hoặc `pnpm-lock.yaml`. Android chạy riêng.
+
+Compose dùng `backend/Dockerfile` để biên dịch Go và tạo image cho API. Khi PostgreSQL 18 sẵn sàng, container `api` chạy migration, nạp dữ liệu mẫu và mở API tại `http://localhost:8080/api/v1`. Lần đầu có thể mất vài phút để tải thư viện. Khi sửa mã trong `backend/`, Compose build lại image và tạo lại container API.
 
 ```sh
 # Chạy nền nếu không cần tự khởi động lại khi sửa mã
-docker compose up -d --build --wait
-docker compose logs -f api
+docker compose -f docker-compose-dev.yml up -d --build --wait
+docker compose -f docker-compose-dev.yml logs -f api
 
 # Dừng và giữ lại dữ liệu
-docker compose down
+docker compose -f docker-compose-dev.yml down
 ```
 
-PostgreSQL và API chỉ mở cổng trên máy cục bộ. Dữ liệu PostgreSQL và ảnh đại diện được lưu trong các volume riêng. Có thể đặt `CLIENT_ORIGIN` và `JWT_SECRET` trong tệp `.env` ở thư mục gốc. Đặt khóa ngẫu nhiên cố định từ 32 byte để JWT vẫn dùng được sau khi sửa mã.
+React, PostgreSQL và API chỉ mở cổng trên máy cục bộ. Dữ liệu PostgreSQL và ảnh đại diện được lưu trong các volume riêng. Có thể đặt `CLIENT_ORIGIN` và `JWT_SECRET` trong tệp `.env` ở thư mục gốc. Đặt khóa ngẫu nhiên cố định từ 32 byte để JWT vẫn dùng được sau khi sửa mã.
+
+### Chạy bản production bằng Docker Compose
+
+Từ thư mục gốc, đặt `POSTGRES_PASSWORD` và `JWT_SECRET` trong môi trường hoặc tệp `.env` đã được Git bỏ qua. Chạy `openssl rand -hex 32` hai lần để tạo hai giá trị riêng và giữ nguyên chúng giữa các lần triển khai. Đặt `CLIENT_ORIGIN` theo địa chỉ công khai nếu dùng tên miền riêng.
+
+```sh
+docker compose -f docker-compose-prod.yml up -d --build --wait
+curl http://localhost:4000/api/v1/health
+docker compose -f docker-compose-prod.yml down
+```
+
+Hai image ứng dụng dùng Distroless với UID 65532. Caddy phục vụ React tại `127.0.0.1:4000` và chuyển tiếp `/api/*` đến Go. Dừng frontend dev trước khi dùng cùng cổng. Khi triển khai công khai, đặt reverse proxy HTTPS phía trước cổng này. API và PostgreSQL chỉ chạy trong mạng Docker.
+
+Compose dùng volume riêng cho production. Dịch vụ `migrate` chạy một lần trước khi API khởi động. Cơ sở dữ liệu mới không có sản phẩm mẫu. Nếu cần dữ liệu mẫu, chạy `docker compose -f docker-compose-prod.yml exec api /usr/local/bin/shoppe seed` khi API đang chạy.
 
 ### Chạy Go trực tiếp trên máy
 
@@ -58,7 +74,7 @@ curl http://localhost:8080/api/v1/health
 curl 'http://localhost:8080/api/v1/products?limit=2&sort_by=price&order=asc'
 ```
 
-- `make db-up` chỉ khởi động PostgreSQL 18 trên `127.0.0.1:5432`. Nếu đang chạy API bằng Compose, hãy dùng `docker compose stop api` trước khi chạy `make dev` để giải phóng cổng 8080.
+- `make db-up` chỉ khởi động PostgreSQL 18 trên `127.0.0.1:5432`. Nếu đang chạy API bằng Compose, hãy chạy `docker compose -f docker-compose-dev.yml stop api` từ thư mục gốc trước khi chạy `make dev` để giải phóng cổng 8080.
 - Bộ dữ liệu mẫu gồm 27 danh mục, 286 danh mục con, 500 sản phẩm và 3 bản ghi ảnh. Kho mã chỉ có tệp ảnh đầu tiên của sản phẩm 1. Chạy lại `make seed` không ghi đè tồn kho hoặc tạo tài khoản, giỏ hàng hay đơn hàng.
 - Ứng dụng đọc biến môi trường trực tiếp. Xem [giá trị mặc định](backend/.env.example). Để tùy chỉnh, sao chép thành `backend/.env`, chỉnh sửa rồi chạy `set -a && . ./.env && set +a` trong thư mục `backend`. Nếu bỏ trống `JWT_SECRET`, mỗi lần khởi động sẽ tạo khóa mới. Dùng khóa ngẫu nhiên ít nhất 32 byte để giữ hiệu lực JWT qua các lần khởi động.
 - `make test` chạy kiểm thử và `go vet ./...`. Các kiểm thử PostgreSQL tạo và xóa schema riêng, cần quyền CREATE trên cơ sở dữ liệu. Có thể đặt `TEST_DATABASE_URL` để chọn cơ sở dữ liệu kiểm thử. Khi chạy trực tiếp `go test ./...` mà thiếu biến này, Go bỏ qua kiểm thử tích hợp.

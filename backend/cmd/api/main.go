@@ -17,6 +17,19 @@ import (
 )
 
 func run() error {
+	if len(os.Args) == 2 && os.Args[1] == "healthcheck" {
+		client := http.Client{Timeout: 3 * time.Second}
+		resp, err := client.Get("http://127.0.0.1:8080/api/v1/health")
+		if err != nil {
+			return err
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			return errors.New(resp.Status)
+		}
+		return nil
+	}
+
 	c, err := config.Load()
 	if err != nil {
 		return err
@@ -37,7 +50,7 @@ func run() error {
 		case "seed":
 			return database.Seed(ctx, db, "seeds/catalog.sql")
 		default:
-			return errors.New("usage: shoppe [migrate|seed]")
+			return errors.New("usage: shoppe [migrate|seed|healthcheck]")
 		}
 	}
 	services := app.NewServices(db, c)

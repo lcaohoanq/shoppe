@@ -1,18 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import MainLayout from './MainLayout'
 import ProductDetail from 'src/pages/ProductDetail'
-import { ReactKeycloakProvider } from '@react-keycloak/web'
-import { keycloakMock } from '../../../.storybook/keycloakMock'
 const meta = {
   title: 'Layouts/MainLayout',
-  component: MainLayout,
-  decorators: [
-    (Story) => (
-      <ReactKeycloakProvider authClient={keycloakMock}>
-        <Story />
-      </ReactKeycloakProvider>
-    )
-  ]
+  component: MainLayout
 } satisfies Meta<typeof MainLayout>
 
 export default meta

@@ -125,6 +125,7 @@ export function demoHandlers() {
   const signIn = () => HttpResponse.json({ data: { user: demoProfile }, message: 'Đăng nhập mẫu' })
   return [
     http.post('/api/auth/login', signIn),
+    http.get('/api/demo/me', () => HttpResponse.json({ data: demoProfile })),
     http.post('/api/demo/auth/register', signIn),
     http.post('/api/demo/qr-login', () => HttpResponse.text('demo-session')),
     http.get('/api/demo/qr-login/:id', () => HttpResponse.json({ status: 'APPROVED', userId: 'demo' })),

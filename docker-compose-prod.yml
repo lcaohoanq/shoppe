@@ -1,0 +1,64 @@
+name: shoppe-prod
+
+x-backend: &backend
+  build:
+    context: ./backend
+    dockerfile: Dockerfile.prod
+  # Compose reads .env automatically. pgx expects PGPASSWORD.
+  environment:
+    DATABASE_URL: postgres://shoppe@postgres:5432/shoppe?sslmode=disable
+    PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET to at least 32 bytes}
+    CLIENT_ORIGIN: ${CLIENT_ORIGIN:-http://localhost:4000}
+
+services:
+  frontend:
+    build:
+      context: ./react-client
+      dockerfile: Dockerfile.prod
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:4000:8080"
+    restart: unless-stopped
+
+  api:
+    <<: *backend
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      - shoppe_uploads:/uploads
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/shoppe", "healthcheck"]
+      interval: 5s
+      timeout: 4s
+      retries: 6
+    restart: unless-stopped
+
+  migrate:
+    <<: *backend
+    command: ["migrate"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: shoppe
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_DB: shoppe
+    volumes:
+      - shoppe_pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "shoppe", "-d", "shoppe"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+volumes:
+  shoppe_pgdata:
+  shoppe_uploads:

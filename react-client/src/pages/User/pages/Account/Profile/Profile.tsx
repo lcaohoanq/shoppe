@@ -5,6 +5,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { Fragment, useContext, useEffect, useMemo, useState } from 'react'
 import { useForm, Controller, FormProvider, useFormContext } from 'react-hook-form'
 import { toast } from 'react-toastify'
+import { demoUsername, isDemo } from 'src/demo'
 import userApi from 'src/apis/user.api'
 import Button from 'src/components/Button'
 import Input from 'src/components/Input'
@@ -85,8 +86,7 @@ export default function Profile() {
 
   const { data: profileData, refetch } = useQuery({
     queryKey: ['profile'],
-    // queryFn: userApi.getProfile
-    queryFn: userApi.getProfileV2()
+    queryFn: userApi.getProfile
   })
   const profile = profileData?.data.data
   const updateProfileMutation = useMutation(userApi.updateProfile)
@@ -124,7 +124,6 @@ export default function Profile() {
       setValue('gender', profile.gender || '')
     }
   }, [profile, setValue])
-  console.log(profile)
   const onSubmit = handleSubmit(async (data) => {
     try {
       let avatarName = avatar
@@ -141,7 +140,7 @@ export default function Profile() {
         avatar: avatarName
       })
       setProfile(res.data.data)
-      setProfileToLS(res.data.data)
+      if (!isDemo) setProfileToLS(res.data.data)
       // refetch()
       toast.success(res.data.message)
     } catch (error) {
@@ -175,13 +174,13 @@ export default function Profile() {
             <div className='flex flex-col flex-wrap sm:flex-row'>
               <div className='truncate pt-3 capitalize sm:w-[20%] sm:text-right'>Tên đăng nhập</div>
               <div className='sm:w-[80%] sm:pl-5'>
-                <div className='pt-3 text-gray-700'>{profile?.username || 'andrewtate19776'}</div>
+                <div className='pt-3 text-gray-700'>{isDemo ? demoUsername : profile?.username || profile?.email}</div>
               </div>
             </div>
             <div className='flex flex-col flex-wrap sm:flex-row'>
               <div className='truncate pt-3 capitalize sm:w-[20%] sm:text-right'>Email</div>
               <div className='sm:w-[80%] sm:pl-5'>
-                <div className='pt-3 text-gray-700'>{profile?.email || 'anonymous@example.com'}</div>
+                <div className='pt-3 text-gray-700'>{profile?.email}</div>
               </div>
             </div>
             <Info />

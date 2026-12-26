@@ -36,7 +36,7 @@ it('renders the storefront and buys a seeded product without a backend', async (
     button('Mua ngay').click()
     await wait(() => expect(button('Mua hàng')).toBeTruthy())
     expect(location.pathname).toBe('/demo/cart')
-    expect(document.body.textContent).toContain(products[1].name)
+    await wait(() => expect(document.body.textContent).toContain(products[1].name))
     button('Mua hàng').click()
     await wait(() => expect(document.body.textContent).not.toContain(products[1].name))
     const visit = (path) => {

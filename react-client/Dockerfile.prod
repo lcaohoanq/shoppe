@@ -1,13 +1,17 @@
-# Build React app
-FROM node:20-alpine AS builder
+FROM node:24-alpine AS build
 WORKDIR /app
-COPY . .
-RUN npm install
-RUN npm run build
+RUN npm install --global pnpm@10.28.0
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
 
-# Serve with NGINX
-FROM nginx:alpine
-COPY --from=builder /app/dist /usr/share/nginx/html
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-EXPOSE 80
-CMD ["nginx", "-g", "daemon off;"]
+COPY . .
+ENV VITE_API_URL=/api/v1 VITE_REACT_APP_API_URL=/api/v1
+RUN pnpm build
+
+FROM caddy:2-alpine AS caddy
+FROM gcr.io/distroless/static-debian12:nonroot
+COPY --from=caddy /usr/bin/caddy /usr/bin/caddy
+COPY --from=build /app/dist/ /srv/
+COPY Caddyfile /etc/caddy/Caddyfile
+EXPOSE 8080
+ENTRYPOINT ["/usr/bin/caddy", "run", "--config", "/etc/caddy/Caddyfile"]

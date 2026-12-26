@@ -1,47 +1,37 @@
 import { useContext } from 'react'
 import { AppContext } from 'src/contexts/app.context'
-import { isDemo } from 'src/demo'
-import { useKeycloak } from '@react-keycloak/web'
+import { demoUsername, isDemo } from 'src/demo'
+import authApi from 'src/apis/auth.api'
+import { clearLS } from 'src/utils/auth'
 import userImage from 'src/assets/images/user.svg'
 import { Link, useNavigate } from 'react-router-dom'
 import path from 'src/constants/path'
 import Popover from '../Popover'
 import { useTranslation } from 'react-i18next'
 import { locales } from 'src/i18n/i18n'
-import { getAvatarUrl, isAdmin } from './Helpers'
 
 export default function NavHeaderV2() {
-  return isDemo ? <DemoNav /> : <KeycloakNav />
-}
-
-function DemoNav() {
   const navigate = useNavigate()
-  const { keycloakAuth, reset } = useContext(AppContext)
-  const logout = () => {
-    reset()
+  const { profile, reset } = useContext(AppContext)
+  const logout = async () => {
+    if (isDemo) {
+      reset()
+    } else {
+      try {
+        await authApi.logout()
+      } catch {
+        clearLS()
+      }
+    }
     navigate(path.login)
   }
   return (
     <Navigation
-      username={keycloakAuth?.userInfo.username}
+      username={isDemo && profile ? demoUsername : profile?.name || profile?.email}
       avatar={userImage}
+      isAdminUser={profile?.role_name === 'ADMIN'}
       handleLogin={() => navigate(path.login)}
       handleLogout={logout}
-    />
-  )
-}
-
-function KeycloakNav() {
-  const { keycloak } = useKeycloak()
-  const username = keycloak.tokenParsed?.preferred_username
-  const email = keycloak.tokenParsed?.email
-  return (
-    <Navigation
-      username={keycloak.authenticated ? username || email : undefined}
-      avatar={getAvatarUrl(email || username || '')}
-      isAdminUser={keycloak.authenticated && isAdmin(keycloak)}
-      handleLogin={() => keycloak.login()}
-      handleLogout={() => keycloak.logout()}
     />
   )
 }
